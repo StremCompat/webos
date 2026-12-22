@@ -1,14 +1,14 @@
 {
   "id": "io.github.alexesmm.legacytv",
-  "version": "4.8.3",
+  "version": "4.9.0",
   "type": "web",
   "title": "StremCompat",
   "appDescription": "Your Stremio or Nuvio account and addons on older LG TVs (webOS 3 and newer). Unofficial, and it needs no root.",
   "iconUri": "https://stremcompat.github.io/webos/icon.png",
   "sourceUrl": "https://github.com/StremCompat/stremcompat",
   "rootRequired": false,
-  "ipkUrl": "https://stremcompat.github.io/webos/io.github.alexesmm.legacytv_4.8.3_all.ipk",
+  "ipkUrl": "https://stremcompat.github.io/webos/io.github.alexesmm.legacytv_4.9.0_all.ipk",
   "ipkHash": {
-    "sha256": "cb4a3f337f4d97eafa02460b8298937c558023101e851a351b1a8d387019094f"
+    "sha256": "129f9ff7b17641685f725e0ff03b4feca0ab4fef5b767dc4ae3a6cb49504f1ba"
   }
 }
