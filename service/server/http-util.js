@@ -15,8 +15,11 @@ var ADDON_LIMIT = 4 * 1024 * 1024;
    makes seeks feel laggy. Bounds stay small for a TV's memory. Exported so
    proxy.js reuses the same pools instead of opening its own sockets. */
 var agents = {
-  'http:': new http.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4 }),
-  'https:': new https.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4 })
+  /* timeout: drop pooled idle sockets after 30s instead of pinning them
+     forever on the TV; live requests still bound themselves via their own
+     setTimeout (12s/45s here, 20s idle in proxy.js). */
+  'http:': new http.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4, timeout: 30000 }),
+  'https:': new https.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4, timeout: 30000 })
 };
 
 function unpackGzip(buf) {
