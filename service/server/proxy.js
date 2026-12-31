@@ -8,6 +8,7 @@ var https = require('https');
 var urlmod = require('url');
 var { APP_VERSION, PORT } = require('./config');
 var { getStreamRef } = require('./stream-refs');
+var { agents } = require('./http-util');
 
 var MAX_HOPS = 6;
 var PLAYLIST_LIMIT = 2 * 1024 * 1024;
@@ -127,6 +128,8 @@ function sendPlaylist(transfer, address, upstream) {
 }
 
 function sendBytes(transfer, upstream) {
+  /* Nagle off towards the player/FFmpeg (#22): small writes go out at once instead of waiting */
+  if (transfer.res.socket) transfer.res.socket.setNoDelay(true);
   var headers = passedOnHeaders(upstream);
   headers['accept-ranges'] = headers['accept-ranges'] || 'bytes';
   transfer.res.writeHead(upstream.statusCode, headers);
@@ -166,7 +169,9 @@ function follow(transfer, address, custom, hops) {
       port: target.port,
       path: target.path,
       method: transfer.method === 'HEAD' ? 'HEAD' : 'GET',
-      headers: requestHeaders(transfer, custom)
+      headers: requestHeaders(transfer, custom),
+      /* shared keep-alive pool (#22): a seek must not pay a new TCP+TLS handshake */
+      agent: agents[target.protocol]
     },
     function (upstream) {
       var status = upstream.statusCode;

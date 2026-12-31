@@ -10,6 +10,18 @@ var MAX_REDIRECTS = 5;
 var FILE_LIMIT = 8 * 1024 * 1024;
 var ADDON_LIMIT = 4 * 1024 * 1024;
 
+/* Shared keep-alive pools, one per protocol (#22): without them every request
+   pays a fresh TCP + TLS handshake, which is painfully slow on TV CPUs and
+   makes seeks feel laggy. Bounds stay small for a TV's memory. Exported so
+   proxy.js reuses the same pools instead of opening its own sockets. */
+var agents = {
+  /* timeout: drop pooled idle sockets after 30s instead of pinning them
+     forever on the TV; live requests still bound themselves via their own
+     setTimeout (12s/45s here, 20s idle in proxy.js). */
+  'http:': new http.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4, timeout: 30000 }),
+  'https:': new https.Agent({ keepAlive: true, maxSockets: 8, maxFreeSockets: 4, timeout: 30000 })
+};
+
 function unpackGzip(buf) {
   var gzipped = buf.length > 1 && buf[0] === 0x1f && buf[1] === 0x8b;
   return gzipped ? zlib.gunzipSync(buf) : buf;
@@ -60,7 +72,8 @@ function download(address, settings, cb, hops) {
         port: target.port,
         path: target.path,
         method: 'GET',
-        headers: settings.headers || {}
+        headers: settings.headers || {},
+        agent: agents[target.protocol]
       },
       function (res) {
         var moved = res.statusCode >= 300 && res.statusCode < 400 && res.headers.location;
@@ -145,7 +158,7 @@ function postJsonUpstream(host, path, headers, body, cb) {
     cb(value);
   }
   var request = https.request(
-    { hostname: host, path: path, method: 'POST', headers: headers },
+    { hostname: host, path: path, method: 'POST', headers: headers, agent: agents['https:'] },
     function (res) {
       collect(res, ADDON_LIMIT, function (why, data) {
         if (why) return answer(null);
@@ -182,6 +195,7 @@ function sendJson(res, value) {
 }
 
 module.exports = {
+  agents: agents,
   fetchAddonJson: fetchAddonJson,
   fetchJson: fetchJson,
   fetchUrl: fetchUrl,
